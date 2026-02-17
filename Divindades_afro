@@ -1,0 +1,95 @@
+import { pgTable, text, serial, timestamp } from "drizzle-orm/pg-core";
+import express from "express";
+import session from "express-session";
+import { useState } from "react";
+
+// --- 1. DATABASE SCHEMA (Drizzle) ---
+export const ebooks = pgTable("ebooks", {
+  id: serial("id").primaryKey(),
+  title: text("title").notNull(),
+  link: text("link").notNull(),
+  coverImage: text("cover_image"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// --- 2. BACKEND API (Express) ---
+const app = express();
+app.use(express.json());
+app.use(session({ secret: "segredo", resave: false, saveUninitialized: true }));
+
+app.post("/api/login", (req, res) => {
+  if (req.body.password === "01julho2011") {
+    req.session.authenticated = true;
+    return res.json({ success: true });
+  }
+  res.status(401).json({ message: "Senha incorreta" });
+});
+
+// --- 3. FRONTEND COMPONENTS (React + UI) ---
+
+// Card de Exibição
+export function EbookCard({ ebook, isAdmin, onDelete }) {
+  return (
+    <div className="bg-card border-2 rounded-2xl overflow-hidden shadow-md">
+      <img 
+        src={ebook.coverImage || "fallback.png"} 
+        className="h-44 w-full object-cover" 
+        alt="Capa do Ebook"
+      />
+      <div className="p-5 space-y-4">
+        <h3 className="font-black text-primary uppercase leading-tight">
+          {ebook.title}
+        </h3>
+        <div className="flex flex-col gap-2">
+          <a href={ebook.link} target="_blank" rel="noreferrer">
+            <button className="w-full bg-primary text-white py-2 rounded-lg font-bold">
+              Ler Agora
+            </button>
+          </a>
+          {isAdmin && (
+            <button 
+              onClick={() => onDelete(ebook.id)}
+              className="text-xs text-red-500 hover:underline"
+            >
+              Excluir Ebook
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Modal de Criação
+função de exportação CriarEbookDialog({ aberto, no OpenChange, noSubmitAction }) {
+  if (!open) return null;
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    const formData = new FormData(e.currentTarget);
+    const data = Object.fromEntries(formData);
+    onSubmitAction(data);
+    onOpenChange(false);
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+      <div className="bg-white rounded-xl p-6 w-full max-w-md">
+        <h2 className="text-xl font-bold mb-4">Novo Ebook</h2>
+        <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+          <input name="title" placeholder="Título" className="border p-2 rounded" required />
+          <input name="link" placeholder="Link Google Docs" className="border p-2 rounded" required />
+          <input name="coverImage" placeholder="URL da Capa" className="border p-2 rounded" />
+          <div className="flex gap-2 mt-2">
+            <button type="submit" className="flex-1 bg-green-600 text-white py-2 rounded">
+              Adicionar
+            </button>
+            <button type="button" onClick={() => onOpenChange(false)} className="flex-1 bg-gray-200 py-2 rounded">
+              Cancelar
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
